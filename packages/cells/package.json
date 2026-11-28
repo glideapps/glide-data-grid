@@ -67,5 +67,11 @@
         "react-resize-detector": "^7.1.2",
         "tsc-esm-fix": "^2.7.8",
         "typescript": "^5.1.6"
+    },
+    "overrides": {
+        "brace-expansion@<1.1.21": "^1.1.21",
+        "prosemirror-view": "^1.42.3",
+        "prosemirror-model": "^1.25.8",
+        "dompurify": "^3.4.17"
     }
 }

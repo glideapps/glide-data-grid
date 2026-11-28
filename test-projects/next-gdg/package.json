@@ -9,13 +9,13 @@
         "lint": "next lint"
     },
     "dependencies": {
-        "@glideapps/glide-data-grid": "^3.4.1",
+        "@glideapps/glide-data-grid": "^6.0.3",
         "canvas-hypertxt": "^1.0.3",
         "lodash": "^4.17.21",
         "marked": "^4.0.12",
-        "next": "12.1.0",
-        "react": "17.0.2",
-        "react-dom": "17.0.2",
+        "next": "15.5.29",
+        "react": "18.3.1",
+        "react-dom": "18.3.1",
         "react-number-format": "5.0.0",
         "react-resize-detector": "^7.1.2",
         "react-responsive-carousel": "^3.2.23"
@@ -24,8 +24,11 @@
         "@types/babel__core": "^7.1.19",
         "@types/node": "17.0.23",
         "@types/react": "17.0.42",
-        "eslint": "8.11.0",
-        "eslint-config-next": "12.1.0",
-        "typescript": "4.6.2"
+        "eslint": "8.57.1",
+        "eslint-config-next": "15.5.29",
+        "typescript": "5.6.3"
+    },
+    "overrides": {
+        "postcss": "^8.5.23"
     }
 }

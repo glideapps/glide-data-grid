@@ -1,5 +1,5 @@
 import react from "@vitejs/plugin-react";
-import { defineConfig, configDefaults } from "vitest/config";
+import { defineConfig } from "vitest/config";
 
 export default defineConfig({
     plugins: [react()],
@@ -18,7 +18,13 @@ export default defineConfig({
         },
         fakeTimers: {
             toFake: [
-                ...(configDefaults.fakeTimers.toFake ?? []),
+                "setTimeout",
+                "clearTimeout",
+                "setImmediate",
+                "clearImmediate",
+                "setInterval",
+                "clearInterval",
+                "Date",
                 "performance",
                 "requestAnimationFrame",
                 "cancelAnimationFrame",
