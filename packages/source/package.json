@@ -57,5 +57,9 @@
         "eslint-plugin-react-hooks": "^4.2.0",
         "react-resize-detector": "^7.1.2",
         "tsc-esm-fix": "^2.7.8"
+    },
+    "overrides": {
+        "brace-expansion@<1.1.21": "^1.1.21",
+        "@tootallnate/once": "^2.0.1"
     }
 }
