@@ -72,13 +72,25 @@
         "@babel/cli": "^7.16.0",
         "@glideapps/ts-helper": "5.0.0",
         "@skypack/package-check": "^0.2.2",
-        "@vitest/coverage-v8": "^3.2.6",
+        "@vitest/coverage-v8": "^4.1.12",
         "eslint": "^8.19.0",
         "react-resize-detector": "^7.1.2",
         "tsc-esm-fix": "^2.7.8",
-        "typedoc": "^0.23.13"
+        "typedoc": "^0.25.4",
+        "vitest": "^4.1.12"
     },
     "overrides": {
-        "@tootallnate/once": "^2.0.1"
+        "@tootallnate/once": "^2.0.1",
+        "glob@>=9.0.0 <14.0.2": "^14.0.6",
+        "vite": "^6.4.4",
+        "typedoc": {
+            "minimatch": "^11.0.9"
+        },
+        "@linaria/utils": {
+            "minimatch": "^11.0.9"
+        },
+        "@linaria/react": {
+            "minimatch": "^11.0.9"
+        }
     }
 }

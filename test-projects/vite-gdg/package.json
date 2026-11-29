@@ -1,0 +1,45 @@
+{
+    "name": "vite-gdg",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "start": "vite",
+        "build": "tsc --noEmit && vite build",
+        "preview": "vite preview",
+        "test": "vitest run"
+    },
+    "dependencies": {
+        "@glideapps/glide-data-grid": "^6.0.3",
+        "canvas-hypertxt": "^1.0.3",
+        "lodash": "^4.17.21",
+        "marked": "^4.0.12",
+        "react": "^17.0.2",
+        "react-dom": "^17.0.2",
+        "react-number-format": "5.0.0",
+        "react-resize-detector": "^7.1.2",
+        "react-responsive-carousel": "^3.2.23",
+        "web-vitals": "^2.1.4"
+    },
+    "devDependencies": {
+        "@testing-library/jest-dom": "^6.6.3",
+        "@testing-library/react": "^12.1.5",
+        "@types/node": "^20.19.0",
+        "@types/react": "^17.0.43",
+        "@types/react-dom": "^17.0.14",
+        "@vitejs/plugin-react": "^4.7.0",
+        "jsdom": "^26.1.0",
+        "typescript": "^5.6.3",
+        "vite": "^6.4.4",
+        "vitest": "^4.1.12"
+    },
+    "overrides": {
+        "vite": "$vite",
+        "@linaria/utils": {
+            "minimatch": "^11.0.9"
+        },
+        "@linaria/react": {
+            "minimatch": "^11.0.9"
+        }
+    }
+}

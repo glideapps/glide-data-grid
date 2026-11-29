@@ -60,6 +60,8 @@
     },
     "overrides": {
         "brace-expansion@<1.1.21": "^1.1.21",
-        "@tootallnate/once": "^2.0.1"
+        "@tootallnate/once": "^2.0.1",
+        "minimatch@>=7.0.0 <11.0.1": "^11.0.9",
+        "glob@>=9.0.0 <14.0.2": "^14.0.6"
     }
 }
