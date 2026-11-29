@@ -29,6 +29,12 @@
         "typescript": "5.6.3"
     },
     "overrides": {
-        "postcss": "^8.5.23"
+        "postcss": "^8.5.23",
+        "@linaria/utils": {
+            "minimatch": "^11.0.9"
+        },
+        "@linaria/react": {
+            "minimatch": "^11.0.9"
+        }
     }
 }

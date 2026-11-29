@@ -31,7 +31,7 @@ updates:
       interval: weekly
 
   - package-ecosystem: npm
-    directory: /test-projects/cra5-gdg
+    directory: /test-projects/vite-gdg
     schedule:
       interval: weekly
 

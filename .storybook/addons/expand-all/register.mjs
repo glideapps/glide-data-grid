@@ -1,5 +1,5 @@
 import { STORY_RENDERED } from "@storybook/core-events";
-import { addons } from "@storybook/addons";
+import { addons } from "@storybook/manager-api";
 
 let hasExpanded = false;
 

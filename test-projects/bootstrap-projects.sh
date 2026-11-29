@@ -2,7 +2,7 @@
 
 set -e
 
-for DIR in "next-gdg" "cra5-gdg"
+for DIR in "next-gdg" "vite-gdg"
 do
     pushd $DIR
     npm ci

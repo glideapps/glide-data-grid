@@ -1,7 +1,6 @@
 import { renderHook, cleanup } from "@testing-library/react-hooks";
 import { type GridCell, GridCellKind, type GridColumn, type Rectangle } from "../src/index.js";
 import { getDataEditorTheme, mergeAndRealizeTheme } from "../src/common/styles.js";
-import type { DataGridSearchProps } from "../src/internal/data-grid-search/data-grid-search.js";
 import { AllCellRenderers } from "../src/cells/index.js";
 import type { GetCellRendererCallback } from "../src/cells/cell-types.js";
 import type { CellArray, CustomCell } from "../src/internal/data-grid/data-grid-types.js";
@@ -42,7 +41,7 @@ const A_BUNCH_OF_COLUMNS_THAT_ALREADY_HAVE_SIZES_WE_DONT_WANT_TO_MEASURE_THESE: 
 
 type DataBuilder = (x: number, y: number) => string;
 
-function buildCellsForSelectionGetter(dataBuilder: DataBuilder): DataGridSearchProps["getCellsForSelection"] {
+function buildCellsForSelectionGetter(dataBuilder: DataBuilder): (selection: Rectangle) => CellArray {
     return (selection: Rectangle): CellArray => {
         const result: GridCell[][] = [];
 
@@ -64,9 +63,9 @@ function buildCellsForSelectionGetter(dataBuilder: DataBuilder): DataGridSearchP
     };
 }
 
-const getShortCellsForSelection = vi.fn(buildCellsForSelectionGetter((x, y) => `column ${x} row ${y}`) as any);
+const getShortCellsForSelection = vi.fn(buildCellsForSelectionGetter((x, y) => `column ${x} row ${y}`));
 const getLongCellsForSelection = vi.fn(
-    buildCellsForSelectionGetter((x, y) => `This cell is in column number ${x} and row number ${y}`) as any
+    buildCellsForSelectionGetter((x, y) => `This cell is in column number ${x} and row number ${y}`)
 );
 
 const theme = getDataEditorTheme();
@@ -185,13 +184,15 @@ describe("use-column-sizer", () => {
                 400,
                 20,
                 500,
-                mergeAndRealizeTheme(theme, {cellHorizontalPadding: 12}),
+                mergeAndRealizeTheme(theme, { cellHorizontalPadding: 12 }),
                 getCellRenderer,
                 abortController
             )
         );
 
-        const columnA = result.current.sizedColumns.find(col => col.title === "Some very very long title that exceeds displayData width");
+        const columnA = result.current.sizedColumns.find(
+            col => col.title === "Some very very long title that exceeds displayData width"
+        );
         const columnB = result.current.sizedColumns.find(col => col.title === "Short title");
 
         expect(columnA).toBeDefined();
