@@ -8,6 +8,8 @@ import {
     type Rectangle,
     type BaseGridCell,
     type GridColumnGroup,
+    type HeaderLine,
+    type GridColumn,
 } from "../data-grid-types.js";
 import { direction } from "../../../common/utils.js";
 import React from "react";
@@ -41,6 +43,9 @@ export function useMappedColumns(
                     style: c.style,
                     themeOverride: c.themeOverride,
                     title: c.title,
+                    headerLines: c.headerLines,
+                    headerLineGap: c.headerLineGap,
+                    headerVerticalAlign: c.headerVerticalAlign,
                     trailingRowOptions: c.trailingRowOptions,
                     width: c.width,
                     growOffset: c.growOffset,
@@ -391,6 +396,38 @@ export function measureTextCached(
 export function getMeasuredTextCache(s: string, font: string): TextMetrics | undefined {
     const key = makeCacheKey(s, undefined, "middle", font);
     return metricsCache[key];
+}
+
+export function getHeaderLineFont(line: HeaderLine, theme: FullTheme): string {
+    return `${line.fontStyle ?? theme.headerFontStyle} ${line.fontFamily ?? theme.fontFamily}`;
+}
+
+export function measureHeaderTextWidth(
+    ctx: CanvasRenderingContext2D | undefined,
+    column: Pick<GridColumn, "title" | "headerLines">,
+    theme: FullTheme
+): number {
+    const lines = column.headerLines;
+    if (lines === undefined) {
+        return ctx === undefined
+            ? (getMeasuredTextCache(column.title, theme.headerFontFull)?.width ?? 0)
+            : measureTextCached(column.title, ctx, theme.headerFontFull).width;
+    }
+
+    const previousFont = ctx?.font;
+    let width = 0;
+    for (const line of lines) {
+        const font = getHeaderLineFont(line, theme);
+        if (ctx !== undefined) ctx.font = font;
+        width = Math.max(
+            width,
+            ctx === undefined
+                ? (getMeasuredTextCache(line.text, font)?.width ?? 0)
+                : measureTextCached(line.text, ctx, font).width
+        );
+    }
+    if (ctx !== undefined && previousFont !== undefined) ctx.font = previousFont;
+    return width;
 }
 
 /** @category Drawing */

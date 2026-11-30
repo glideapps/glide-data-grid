@@ -150,8 +150,25 @@ export type Item = readonly [col: number, row: number];
 /** @category Columns */
 export type GridColumnGroup = string | readonly string[];
 
+/** A line of text drawn in a column header. */
+export interface HeaderLine {
+    readonly text: string;
+    readonly align?: "left" | "center" | "right";
+    /** CSS canvas font style, such as `600 14px`. Defaults to the header theme font style. */
+    readonly fontStyle?: string;
+    readonly fontFamily?: string;
+    readonly color?: string;
+    readonly selectedColor?: string;
+    /** Height occupied by this line, in pixels. */
+    readonly lineHeight?: number;
+}
+
 export interface BaseGridColumn {
     readonly title: string;
+    /** Optional visual header content. `title` remains the accessible and copied column name. */
+    readonly headerLines?: readonly HeaderLine[];
+    readonly headerLineGap?: number;
+    readonly headerVerticalAlign?: "top" | "center" | "bottom";
     /**
      * Assigns this column to one or more header groups.
      *

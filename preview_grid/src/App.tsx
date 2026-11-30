@@ -15,9 +15,30 @@ const ROWS = 200;
 
 function createColumns(): GridColumn[] {
     return [
-        { id: "name", title: "Name", width: 220, group: ["Users", "Profile"] },
-        { id: "email", title: "Email", width: 280, group: ["Users", "Contacts"] },
-        { id: "status", title: "Status", width: 150, group: ["Telemetry", "Flags"] },
+        {
+            id: "name",
+            title: "Name",
+            width: 220,
+            group: ["Users", "Profile"],
+            headerVerticalAlign: "center",
+            headerLineGap: 2,
+            headerLines: [
+                { text: "s4432.PM10", align: "left", fontStyle: "600 15px" },
+                { text: "ug/m3", align: "left", fontStyle: "12px", color: "#64748b" },
+            ],
+        },
+        {
+            id: "email",
+            title: "Email",
+            width: 280,
+            group: ["Users", "Contacts"],
+        },
+        {
+            id: "status",
+            title: "Status",
+            width: 150,
+            group: ["Telemetry", "Flags"],
+        },
         { id: "score", title: "Score", width: 120, group: ["Telemetry", "Metrics"] },
     ];
 }
@@ -276,6 +297,8 @@ export default function App() {
                     rows={ROWS}
                     getCellContent={getCellContent}
                     getGroupDetails={getGroupDetails}
+                    headerHeight={40}
+                    groupHeaderHeight={34}
                     onCellClicked={onCellClicked}
                     onCellContextMenu={onCellContextMenu}
                     onHeaderContextMenu={onHeaderContextMenu}

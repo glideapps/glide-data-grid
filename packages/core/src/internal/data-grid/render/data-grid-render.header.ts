@@ -8,9 +8,10 @@ import type { SpriteManager, SpriteVariant } from "../data-grid-sprites.js";
 import { GridColumnMenuIcon, type DrawHeaderCallback, type GridSelection, type Rectangle } from "../data-grid-types.js";
 import {
     drawMenuDots,
-    getMeasuredTextCache,
+    getHeaderLineFont,
     getColumnGroupPath,
     getMiddleCenterBias,
+    measureHeaderTextWidth,
     measureTextCached,
     roundedPoly,
     type MappedGridColumn,
@@ -409,10 +410,7 @@ export function computeHeaderLayout(
 
     let indicatorIconBounds: Rectangle | undefined = undefined;
     if (c.indicatorIcon !== undefined) {
-        const textWidth =
-            ctx === undefined
-                ? (getMeasuredTextCache(c.title, theme.headerFontFull)?.width ?? 0)
-                : measureTextCached(c.title, ctx, theme.headerFontFull).width;
+        const textWidth = measureHeaderTextWidth(ctx, c, theme);
         textBounds.width = textWidth;
         drawX += textWidth + xPad;
         indicatorIconBounds = {
@@ -432,6 +430,75 @@ export function computeHeaderLayout(
         textBounds: flipHorizontal(textBounds, mirrorPoint, isRTL),
         indicatorIconBounds: flipHorizontal(indicatorIconBounds, mirrorPoint, isRTL),
     };
+}
+
+function drawHeaderLines(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    c: MappedGridColumn,
+    selected: boolean,
+    theme: FullTheme,
+    headerLayout: HeaderLayout
+) {
+    const lines = c.headerLines;
+    if (lines === undefined || lines.length === 0) return;
+
+    const padding = theme.cellHorizontalPadding;
+    let left = x + padding;
+    let right = x + width - padding;
+    const occupied = [
+        headerLayout.iconBounds,
+        headerLayout.indicatorIconBounds,
+        c.hasMenu === true ? headerLayout.menuBounds : undefined,
+    ];
+    for (const bounds of occupied) {
+        if (bounds === undefined) continue;
+        if (bounds.x + bounds.width / 2 < x + width / 2) {
+            left = Math.max(left, bounds.x + bounds.width + padding);
+        } else {
+            right = Math.min(right, bounds.x - padding);
+        }
+    }
+    if (right <= left) return;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left, y, right - left, height);
+    ctx.clip();
+    ctx.textBaseline = "middle";
+
+    const fonts = lines.map(line => getHeaderLineFont(line, theme));
+    const heights = lines.map((line, index) => {
+        if (line.lineHeight !== undefined) return Math.max(0, line.lineHeight);
+        ctx.font = fonts[index];
+        const metrics = measureTextCached("Mg", ctx, fonts[index]);
+        const measuredHeight = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
+        const fontSize = Number.parseFloat(ctx.font.match(/(\d+(?:\.\d+)?)px/)?.[1] ?? "13");
+        return Math.max(1, measuredHeight || 0, fontSize);
+    });
+    const gap = Math.max(0, c.headerLineGap ?? 0);
+    const contentHeight = heights.reduce((sum, lineHeight) => sum + lineHeight, 0) + gap * (lines.length - 1);
+    const verticalAlign = c.headerVerticalAlign ?? "center";
+    let lineY =
+        verticalAlign === "top"
+            ? y + theme.cellVerticalPadding
+            : verticalAlign === "bottom"
+              ? y + height - theme.cellVerticalPadding - contentHeight
+              : y + (height - contentHeight) / 2;
+
+    for (const [index, line] of lines.entries()) {
+        ctx.font = fonts[index];
+        ctx.fillStyle = selected ? (line.selectedColor ?? theme.textHeaderSelected) : (line.color ?? theme.textHeader);
+        const align = line.align ?? (direction(line.text) === "rtl" ? "right" : "left");
+        ctx.textAlign = align;
+        const textX = align === "left" ? left : align === "right" ? right : (left + right) / 2;
+        ctx.fillText(line.text, textX, lineY + heights[index] / 2 + getMiddleCenterBias(ctx, fonts[index]));
+        lineY += heights[index] + gap;
+    }
+    ctx.restore();
 }
 
 function drawHeaderInner(
@@ -533,18 +600,22 @@ function drawHeaderInner(
         ctx.fillStyle = fillStyle;
     }
 
-    if (isRtl) {
-        ctx.textAlign = "right";
-    }
-    if (headerLayout.textBounds !== undefined) {
-        ctx.fillText(
-            c.title,
-            isRtl ? headerLayout.textBounds.x + headerLayout.textBounds.width : headerLayout.textBounds.x,
-            y + height / 2 + getMiddleCenterBias(ctx, theme.headerFontFull)
-        );
-    }
-    if (isRtl) {
-        ctx.textAlign = "left";
+    if (c.headerLines !== undefined) {
+        drawHeaderLines(ctx, x, y, width, height, c, selected, theme, headerLayout);
+    } else {
+        if (isRtl) {
+            ctx.textAlign = "right";
+        }
+        if (headerLayout.textBounds !== undefined) {
+            ctx.fillText(
+                c.title,
+                isRtl ? headerLayout.textBounds.x + headerLayout.textBounds.width : headerLayout.textBounds.x,
+                y + height / 2 + getMiddleCenterBias(ctx, theme.headerFontFull)
+            );
+        }
+        if (isRtl) {
+            ctx.textAlign = "left";
+        }
     }
 
     if (

@@ -2,6 +2,7 @@ import * as React from "react";
 import type { FullTheme } from "../common/styles.js";
 import type { DataGridSearchProps } from "../internal/data-grid-search/data-grid-search.js";
 import type { GetCellRendererCallback } from "../cells/cell-types.js";
+import { measureHeaderTextWidth } from "../internal/data-grid/render/data-grid-lib.js";
 
 import {
     type CellArray,
@@ -64,7 +65,16 @@ export function measureColumn(
     }
     const currentFont = ctx.font;
     ctx.font = theme.headerFontFull;
-    max = Math.max(max, ctx.measureText(c.title).width + theme.cellHorizontalPadding * 2 + (c.icon === undefined ? 0 : 28));
+    const headerControlsWidth =
+        (c.icon === undefined ? 0 : 28) +
+        (c.headerLines === undefined
+            ? 0
+            : (c.hasMenu === true ? 30 + theme.cellHorizontalPadding : 0) +
+              (c.indicatorIcon === undefined ? 0 : theme.headerIconSize + theme.cellHorizontalPadding));
+    max = Math.max(
+        max,
+        measureHeaderTextWidth(ctx, c, theme) + theme.cellHorizontalPadding * 2 + headerControlsWidth
+    );
     ctx.font = currentFont;
     const final = Math.max(Math.ceil(minColumnWidth), Math.min(Math.floor(maxColumnWidth), Math.ceil(max)));
 
