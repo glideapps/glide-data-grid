@@ -27,9 +27,9 @@ interface Props {
     readonly update: (region: Rectangle & { paddingRight: number }) => void;
 }
 
-const ScrollRegionStyle = styled.div<{ isSafari: boolean }>`
+const ScrollRegionStyle = styled.div`
     .dvn-scroller {
-        overflow: ${p => (p.isSafari ? "scroll" : "auto")};
+        overflow: auto;
         transform: translate3d(0, 0, 0);
     }
 
@@ -334,7 +334,7 @@ export const InfiniteScroller: React.FC<Props> = p => {
 
     return (
         <div ref={ref}>
-            <ScrollRegionStyle isSafari={browserIsSafari.value}>
+            <ScrollRegionStyle>
                 <div className="dvn-underlay">{children}</div>
                 <div
                     ref={setRefs}
