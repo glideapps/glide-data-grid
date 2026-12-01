@@ -313,3 +313,116 @@ return (
   />
 );
 ```
+
+## 13. Multi-line column headers (`headerLines`)
+
+`headerLines` adds two or more independently styled text lines **inside one column header**. It affects the regular column-header row (`row = -1`). It does not create another group-header row: `group` and `headerLines` can be used together.
+
+The feature is optional. A column with only `title` keeps the original single-line rendering.
+
+### 13.1 Column API
+
+```ts
+interface HeaderLine {
+  readonly text: string;
+  readonly align?: "left" | "center" | "right";
+  readonly fontStyle?: string;
+  readonly fontFamily?: string;
+  readonly color?: string;
+  readonly selectedColor?: string;
+  readonly lineHeight?: number;
+}
+
+interface BaseGridColumn {
+  readonly title: string;
+  readonly headerLines?: readonly HeaderLine[];
+  readonly headerLineGap?: number;
+  readonly headerVerticalAlign?: "top" | "center" | "bottom";
+}
+```
+
+| Setting | Meaning | Default |
+| --- | --- | --- |
+| `title` | Column name used by the standard renderer, accessibility tree, and copied headers. Still required. | — |
+| `headerLines` | Visual lines, drawn in array order from top to bottom. When provided, they replace the visible `title` text. | Not set: draw `title` |
+| `headerLineGap` | Space **between** line boxes, in pixels. With one line it has no visible effect. | `0` |
+| `headerVerticalAlign` | Position of the complete line block inside the column-header row. | `"center"` |
+| `HeaderLine.text` | Text of that visual line. | Required |
+| `HeaderLine.align` | Horizontal alignment of this line in the space available for text. | Follows the text direction: left for LTR, right for RTL |
+| `HeaderLine.fontStyle` | Canvas font style and size, such as `"600 15px"`, `"12px"`, or `"italic 12px"`. | Theme `headerFontStyle` |
+| `HeaderLine.fontFamily` | Font family appended to `fontStyle`. | Theme `fontFamily` |
+| `HeaderLine.color` | Text color while the column is not selected. | Theme `textHeader` |
+| `HeaderLine.selectedColor` | Text color while the column is selected. If omitted, selection uses the theme color even when `color` is set. | Theme `textHeaderSelected` |
+| `HeaderLine.lineHeight` | Height occupied by this line, in pixels. | At least the font size or measured text height |
+
+Text is drawn on **canvas**. `fontStyle` is a canvas font string without the family name; ordinary CSS selectors do not style individual lines. For arbitrary drawing, use the existing `DataEditor.drawHeader` callback.
+
+### 13.2 Two-line example
+
+```tsx
+const columns: GridColumn[] = [
+  {
+    id: "pm10",
+    title: "s4432.PM10",
+    width: 180,
+    group: ["Sensors", "Air"],
+    headerLineGap: 4,
+    headerVerticalAlign: "center",
+    headerLines: [
+      { text: "s4432.PM10", align: "left", fontStyle: "600 15px" },
+      { text: "ug/m3", align: "left", fontStyle: "12px", color: "#64748b" },
+    ],
+  },
+  { id: "status", title: "Status", width: 120 }, // original single-line header
+];
+
+<DataEditor
+  columns={columns}
+  headerHeight={40}
+  groupHeaderHeight={34}
+  getCellContent={getCellContent}
+  rows={rowCount}
+/>;
+```
+
+The local example in `preview_grid/src/App.tsx` currently displays `s4432.PM10` and `ug/m3` in its first column. Its `title` is currently `"Name"`, so accessibility and copied column headers still use **Name**. Set `title` to the intended semantic column name when integrating the feature into an application.
+
+### 13.3 Alignment and spacing
+
+Each line may choose its own horizontal alignment:
+
+```ts
+headerLines: [
+  { text: "Revenue", align: "left", fontStyle: "600 14px" },
+  { text: "USD / month", align: "right", fontStyle: "11px" },
+  { text: "Estimated", align: "center", fontStyle: "10px" },
+],
+headerLineGap: 3,
+headerVerticalAlign: "bottom",
+```
+
+`left`, `center`, and `right` are calculated within the available text area of that column. The renderer keeps space for the header icon, indicator icon, and menu button. Long text is clipped at the header boundary; it is not automatically wrapped.
+
+`headerLineGap` adds the specified number of pixels only between adjacent line boxes. It does not control the empty space above or below the complete block. Use `headerVerticalAlign` for its vertical position and `headerHeight` for the height of the row.
+
+### 13.4 Height and sizing
+
+`headerHeight` is a `DataEditor` prop shared by **all regular column headers**. Adding `headerLines` does not increase it automatically. Set it high enough for the line heights, gaps, and a little vertical padding:
+
+```text
+required height ≈ sum(line heights) + headerLineGap × (line count − 1) + vertical padding
+```
+
+For two lines around `15px` and `12px` with a `4px` gap, `headerHeight={40}` is a compact starting point. A much larger value leaves visible empty space. If the lines need more height than the row provides, canvas clipping hides the excess. `groupHeaderHeight` controls the separate group-header rows and can be set independently.
+
+For columns without a fixed `width`, automatic column sizing measures the **widest visual line** as well as sampled cell contents. It accounts for header controls such as icons and menus. The existing minimum and maximum column-width settings still apply.
+
+### 13.5 Compatibility and custom drawing
+
+```ts
+{ title: "Name", width: 180 } // unchanged behavior
+```
+
+`title` remains a required string; existing column definitions require no migration. If `headerLines` is present, its array defines all visible text lines. An empty array intentionally draws no visible title, while `title` still exists for accessibility and copying.
+
+The existing `drawHeader` callback continues to work. Calling its `drawContent()` function draws the normal header, including `headerLines` when present. Omitting `drawContent()` lets the callback replace the visual header completely.
