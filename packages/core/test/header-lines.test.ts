@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { getDataEditorTheme, mergeAndRealizeTheme } from "../src/common/styles.js";
+import { getDataEditorTheme, makeCSSStyle, mergeAndRealizeTheme } from "../src/common/styles.js";
 import { measureColumn } from "../src/data-editor/use-column-sizer.js";
 import { drawHeader } from "../src/internal/data-grid/render/data-grid-render.header.js";
 import type { MappedGridColumn } from "../src/internal/data-grid/render/data-grid-lib.js";
@@ -52,9 +52,9 @@ describe("header lines", () => {
                 sourceIndex: 0,
                 sticky: false,
                 headerLines: [
-                    { text: "Left", align: "left", fontStyle: "600 15px" },
-                    { text: "Center", align: "center", color: "#64748b" },
-                    { text: "Right", align: "right", fontStyle: "11px" },
+                    { text: "Left", align: "left", themeOverride: { headerFontStyle: "600 15px" } },
+                    { text: "Center", align: "center", themeOverride: { textHeader: "#64748b" } },
+                    { text: "Right", align: "right", themeOverride: { headerFontStyle: "11px" } },
                 ],
             } as MappedGridColumn
         );
@@ -67,6 +67,55 @@ describe("header lines", () => {
         expect(drawn[0].font).toContain("600 15px");
         expect(drawn[1].color).toBe("#64748b");
         expect(drawn[2].font).toContain("11px");
+    });
+
+    it("uses themeOverride for selected text and keeps legacy color as a fallback", () => {
+        const ctx = document.createElement("canvas").getContext("2d")!;
+        const colors: string[] = [];
+        vi.spyOn(ctx, "fillText").mockImplementation(() => {
+            colors.push(String(ctx.fillStyle));
+        });
+        renderHeader(
+            ctx,
+            {
+                title: "A",
+                width: 200,
+                sourceIndex: 0,
+                sticky: false,
+                headerLines: [
+                    { text: "New", color: "#ff0000", themeOverride: { textHeader: "#008800", textHeaderSelected: "#0000ff" } },
+                    { text: "Legacy", color: "#ff0000", selectedColor: "#ff00ff" },
+                ],
+            } as MappedGridColumn,
+            true
+        );
+        expect(colors).toEqual(["#0000ff", "#ff00ff"]);
+    });
+
+    it("uses textHeaderLine only when enableHeaderLineColor is true", () => {
+        const ctx = document.createElement("canvas").getContext("2d")!;
+        const colors: string[] = [];
+        vi.spyOn(ctx, "fillText").mockImplementation(() => {
+            colors.push(String(ctx.fillStyle));
+        });
+        const themeOverride = { textHeader: "#111111", textHeaderLine: "#222222" };
+        renderHeader(
+            ctx,
+            {
+                title: "A",
+                width: 200,
+                sourceIndex: 0,
+                sticky: false,
+                headerLines: [
+                    { text: "Default", themeOverride },
+                    { text: "Enabled", enableHeaderLineColor: true, themeOverride },
+                ],
+            } as MappedGridColumn
+        );
+        expect(colors).toEqual(["#111111", "#222222"]);
+        expect(makeCSSStyle({ ...getDataEditorTheme(), textHeaderLine: "#222222" })["--gdg-text-header-line"]).toBe(
+            "#222222"
+        );
     });
 
     it("includes visual header lines when measuring an automatic column", () => {

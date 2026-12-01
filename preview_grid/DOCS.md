@@ -326,9 +326,13 @@ The feature is optional. A column with only `title` keeps the original single-li
 interface HeaderLine {
   readonly text: string;
   readonly align?: "left" | "center" | "right";
+  readonly enableHeaderLineColor?: boolean;
+  readonly themeOverride?: Partial<Theme>;
   readonly fontStyle?: string;
   readonly fontFamily?: string;
+  /** @deprecated Use themeOverride.textHeader. */
   readonly color?: string;
+  /** @deprecated Use themeOverride.textHeaderSelected. */
   readonly selectedColor?: string;
   readonly lineHeight?: number;
 }
@@ -349,13 +353,13 @@ interface BaseGridColumn {
 | `headerVerticalAlign` | Position of the complete line block inside the column-header row. | `"center"` |
 | `HeaderLine.text` | Text of that visual line. | Required |
 | `HeaderLine.align` | Horizontal alignment of this line in the space available for text. | Follows the text direction: left for LTR, right for RTL |
+| `HeaderLine.enableHeaderLineColor` | Selects `textHeaderLine` instead of `textHeader` for this line's normal color. Selected headers still use `textHeaderSelected`. | `false` |
+| `HeaderLine.themeOverride` | Theme values for this line. Use `textHeaderLine` with `enableHeaderLineColor: true`, or `textHeader` without it. `textHeaderSelected`, `headerFontStyle`, and `fontFamily` can also be overridden here. | Inherits the column, group, and grid theme |
 | `HeaderLine.fontStyle` | Canvas font style and size, such as `"600 15px"`, `"12px"`, or `"italic 12px"`. | Theme `headerFontStyle` |
 | `HeaderLine.fontFamily` | Font family appended to `fontStyle`. | Theme `fontFamily` |
-| `HeaderLine.color` | Text color while the column is not selected. | Theme `textHeader` |
-| `HeaderLine.selectedColor` | Text color while the column is selected. If omitted, selection uses the theme color even when `color` is set. | Theme `textHeaderSelected` |
 | `HeaderLine.lineHeight` | Height occupied by this line, in pixels. | At least the font size or measured text height |
 
-Text is drawn on **canvas**. `fontStyle` is a canvas font string without the family name; ordinary CSS selectors do not style individual lines. For arbitrary drawing, use the existing `DataEditor.drawHeader` callback.
+Text is drawn on **canvas**. `fontStyle` is a canvas font string without the family name; ordinary CSS selectors do not style individual lines. For arbitrary drawing, use the existing `DataEditor.drawHeader` callback. The old `color` and `selectedColor` properties remain accepted for compatibility, but new code should use `themeOverride` instead. When both are set, `themeOverride` wins.
 
 ### 13.2 Two-line example
 
@@ -370,7 +374,7 @@ const columns: GridColumn[] = [
     headerVerticalAlign: "center",
     headerLines: [
       { text: "s4432.PM10", align: "left", fontStyle: "600 15px" },
-      { text: "ug/m3", align: "left", fontStyle: "12px", color: "#64748b" },
+      { text: "ug/m3", align: "left", fontStyle: "12px", enableHeaderLineColor: true, themeOverride: { textHeaderLine: "#64748b" } },
     ],
   },
   { id: "status", title: "Status", width: 120 }, // original single-line header
@@ -394,7 +398,16 @@ Each line may choose its own horizontal alignment:
 ```ts
 headerLines: [
   { text: "Revenue", align: "left", fontStyle: "600 14px" },
-  { text: "USD / month", align: "right", fontStyle: "11px" },
+  {
+    text: "USD / month",
+    align: "right",
+    enableHeaderLineColor: true,
+    themeOverride: {
+      headerFontStyle: "11px",
+      textHeaderLine: "#737383",
+      textHeaderSelected: "#ffffff",
+    },
+  },
   { text: "Estimated", align: "center", fontStyle: "10px" },
 ],
 headerLineGap: 3,
@@ -402,6 +415,8 @@ headerVerticalAlign: "bottom",
 ```
 
 `left`, `center`, and `right` are calculated within the available text area of that column. The renderer keeps space for the header icon, indicator icon, and menu button. Long text is clipped at the header boundary; it is not automatically wrapped.
+
+`textHeaderLine` is also available on the grid or column theme and as the CSS variable `--gdg-text-header-line`. The built-in theme initially gives it the same color as `textHeader`. A line uses it only when `enableHeaderLineColor` is `true`; otherwise its normal color remains `textHeader`. Selection continues to use `textHeaderSelected` in both cases.
 
 `headerLineGap` adds the specified number of pixels only between adjacent line boxes. It does not control the empty space above or below the complete block. Use `headerVerticalAlign` for its vertical position and `headerHeight` for the height of the row.
 

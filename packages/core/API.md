@@ -260,9 +260,13 @@ Grid columns are the basic horizontal building block of the data grid. At their 
 interface HeaderLine {
     readonly text: string;
     readonly align?: "left" | "center" | "right";
+    readonly enableHeaderLineColor?: boolean;
+    readonly themeOverride?: Partial<Theme>;
     readonly fontStyle?: string;
     readonly fontFamily?: string;
+    /** @deprecated Use themeOverride.textHeader. */
     readonly color?: string;
+    /** @deprecated Use themeOverride.textHeaderSelected. */
     readonly selectedColor?: string;
     readonly lineHeight?: number;
 }
@@ -303,7 +307,7 @@ export type GridColumn = SizedGridColumn | AutoGridColumn;
 | Property           | Description                                                                                                                              |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | title              | The title of the column                                                                                                                  |
-| headerLines        | Optional visual lines inside the column header. Each line supports `text`, `align`, `fontStyle`, `fontFamily`, `color`, `selectedColor`, and `lineHeight`. When omitted, the header draws `title` as before. |
+| headerLines        | Optional visual lines inside the column header. Each line supports `text`, `align`, `enableHeaderLineColor`, `themeOverride`, font settings, and `lineHeight`. When omitted, the header draws `title` as before. |
 | headerLineGap      | Space in pixels between `headerLines`. Defaults to `0`. |
 | headerVerticalAlign | Vertical alignment of the lines: `top`, `center` (default), or `bottom`. |
 | group              | The name of the group the column belongs to                                                                                              |
@@ -326,7 +330,7 @@ const columns: GridColumn[] = [
         headerLineGap: 3,
         headerLines: [
             { text: "Revenue", align: "left", fontStyle: "600 14px" },
-            { text: "USD / month", align: "right", fontStyle: "11px", color: "#737383" },
+            { text: "USD / month", align: "right", fontStyle: "11px", enableHeaderLineColor: true, themeOverride: { textHeaderLine: "#737383" } },
         ],
     },
 ];
@@ -419,6 +423,7 @@ The data grid uses the `Theme` provided to the DataEditer in the `theme` prop. T
 | bgIconHeader          | string              | --gdg-bg-icon-header          | The background color for header icons                                                                         |
 | fgIconHeader          | string              | --gdg-fg-icon-header          | The foreground color for header icons                                                                         |
 | textHeader            | string              | --gdg-text-header             | The header text color                                                                                         |
+| textHeaderLine        | string \| undefined | --gdg-text-header-line        | Text color for a header line with `enableHeaderLineColor: true`; falls back to `textHeader` if unset.         |
 | textGroupHeader       | string \| undefined | --gdg-text-group-header       | The group header text color, if none provided the `textHeader` is used instead.                               |
 | textHeaderSelected    | string              | --gdg-text-header-selected    | The text color used for selected headers                                                                      |
 | bgCell                | string              | --gdg-bg-cell                 | The primary background color of the data grid.                                                                |

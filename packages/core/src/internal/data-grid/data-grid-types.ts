@@ -154,10 +154,16 @@ export type GridColumnGroup = string | readonly string[];
 export interface HeaderLine {
     readonly text: string;
     readonly align?: "left" | "center" | "right";
+    /** Uses textHeaderLine for the normal text color instead of textHeader. Defaults to false. */
+    readonly enableHeaderLineColor?: boolean;
+    /** Overrides theme values for this line, including textHeader and textHeaderSelected. */
+    readonly themeOverride?: Partial<Theme>;
     /** CSS canvas font style, such as `600 14px`. Defaults to the header theme font style. */
     readonly fontStyle?: string;
     readonly fontFamily?: string;
+    /** @deprecated Use themeOverride.textHeader instead. */
     readonly color?: string;
+    /** @deprecated Use themeOverride.textHeaderSelected instead. */
     readonly selectedColor?: string;
     /** Height occupied by this line, in pixels. */
     readonly lineHeight?: number;

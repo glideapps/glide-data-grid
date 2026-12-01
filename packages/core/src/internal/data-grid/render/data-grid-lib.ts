@@ -1,5 +1,5 @@
 /* eslint-disable unicorn/no-for-loop */
-import type { FullTheme } from "../../../common/styles.js";
+import { mergeAndRealizeTheme, type FullTheme } from "../../../common/styles.js";
 import {
     type Item,
     type GridSelection,
@@ -398,8 +398,24 @@ export function getMeasuredTextCache(s: string, font: string): TextMetrics | und
     return metricsCache[key];
 }
 
-export function getHeaderLineFont(line: HeaderLine, theme: FullTheme): string {
-    return `${line.fontStyle ?? theme.headerFontStyle} ${line.fontFamily ?? theme.fontFamily}`;
+export function getHeaderLineTheme(line: HeaderLine, theme: FullTheme): FullTheme {
+    if (
+        line.themeOverride === undefined &&
+        line.fontStyle === undefined &&
+        line.fontFamily === undefined &&
+        line.color === undefined &&
+        line.selectedColor === undefined
+    ) {
+        return theme;
+    }
+
+    const legacy = {
+        ...(line.fontStyle === undefined ? {} : { headerFontStyle: line.fontStyle }),
+        ...(line.fontFamily === undefined ? {} : { fontFamily: line.fontFamily }),
+        ...(line.color === undefined ? {} : { textHeader: line.color }),
+        ...(line.selectedColor === undefined ? {} : { textHeaderSelected: line.selectedColor }),
+    };
+    return mergeAndRealizeTheme(theme, legacy, line.themeOverride);
 }
 
 export function measureHeaderTextWidth(
@@ -417,7 +433,7 @@ export function measureHeaderTextWidth(
     const previousFont = ctx?.font;
     let width = 0;
     for (const line of lines) {
-        const font = getHeaderLineFont(line, theme);
+        const font = getHeaderLineTheme(line, theme).headerFontFull;
         if (ctx !== undefined) ctx.font = font;
         width = Math.max(
             width,

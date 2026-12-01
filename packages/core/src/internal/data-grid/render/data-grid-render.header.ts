@@ -8,7 +8,7 @@ import type { SpriteManager, SpriteVariant } from "../data-grid-sprites.js";
 import { GridColumnMenuIcon, type DrawHeaderCallback, type GridSelection, type Rectangle } from "../data-grid-types.js";
 import {
     drawMenuDots,
-    getHeaderLineFont,
+    getHeaderLineTheme,
     getColumnGroupPath,
     getMiddleCenterBias,
     measureHeaderTextWidth,
@@ -470,7 +470,8 @@ function drawHeaderLines(
     ctx.clip();
     ctx.textBaseline = "middle";
 
-    const fonts = lines.map(line => getHeaderLineFont(line, theme));
+    const lineThemes = lines.map(line => getHeaderLineTheme(line, theme));
+    const fonts = lineThemes.map(lineTheme => lineTheme.headerFontFull);
     const heights = lines.map((line, index) => {
         if (line.lineHeight !== undefined) return Math.max(0, line.lineHeight);
         ctx.font = fonts[index];
@@ -491,7 +492,12 @@ function drawHeaderLines(
 
     for (const [index, line] of lines.entries()) {
         ctx.font = fonts[index];
-        ctx.fillStyle = selected ? (line.selectedColor ?? theme.textHeaderSelected) : (line.color ?? theme.textHeader);
+        const lineTheme = lineThemes[index];
+        ctx.fillStyle = selected
+            ? lineTheme.textHeaderSelected
+            : line.enableHeaderLineColor === true
+              ? (lineTheme.textHeaderLine ?? lineTheme.textHeader)
+              : lineTheme.textHeader;
         const align = line.align ?? (direction(line.text) === "rtl" ? "right" : "left");
         ctx.textAlign = align;
         const textX = align === "left" ? left : align === "right" ? right : (left + right) / 2;

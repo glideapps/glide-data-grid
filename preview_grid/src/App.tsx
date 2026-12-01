@@ -24,7 +24,13 @@ function createColumns(): GridColumn[] {
             headerLineGap: 2,
             headerLines: [
                 { text: "s4432.PM10", align: "left", fontStyle: "600 15px" },
-                { text: "ug/m3", align: "left", fontStyle: "12px", color: "#64748b" },
+                {
+                    text: "ug/m3",
+                    align: "left",
+                    fontStyle: "12px",
+                    enableHeaderLineColor: true,
+                    themeOverride: { textHeaderLine: "#64748b" },
+                },
             ],
         },
         {
