@@ -9,6 +9,9 @@ on:
             - "v*"
             - "!v*-*"
 
+permissions:
+    contents: read
+
 jobs:
     publish-core:
         defaults:

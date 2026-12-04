@@ -233,10 +233,11 @@ export function getCopyBufferContents(
 }
 
 export function decodeHTML(html: string): CopyBuffer | undefined {
-    const fragment = document.createElement("html");
+    // Parse into an inert document so that scripts and event handlers in pasted
+    // markup never execute and no sub-resources are fetched.
     // we dont want to retain the pasted non-breaking spaces
-    fragment.innerHTML = html.replace(/&nbsp;/g, " ");
-    const tableEl = fragment.querySelector("table");
+    const parsed = new DOMParser().parseFromString(html.replace(/&nbsp;/g, " "), "text/html");
+    const tableEl = parsed.querySelector("table");
     if (tableEl === null) return undefined;
     const walkEl: Element[] = [tableEl];
     const result: CellBuffer[][] = [];
