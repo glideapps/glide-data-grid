@@ -223,7 +223,7 @@ export interface DataEditorProps extends Props, Pick<DataGridSearchProps, "image
      * @group Editing
      */
     readonly onColumnAppended?: () => Promise<"left" | "right" | number | undefined> | void;
-    /** Emitted when a column header should show a context menu. Usually right click.
+    /** Emitted whenever a column header is clicked.
      * @group Events
      */
     readonly onHeaderClicked?: (colIndex: number, event: HeaderClickedEventArgs) => void;
