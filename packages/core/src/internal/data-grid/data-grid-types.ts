@@ -128,6 +128,8 @@ export enum GridColumnIcon {
 /** @category Columns */
 export enum GridColumnMenuIcon {
     Triangle = "triangle",
+    TriangleUp = "triangleUp",
+    TriangleDown = "triangleDown",
     Dots = "dots",
 }
 

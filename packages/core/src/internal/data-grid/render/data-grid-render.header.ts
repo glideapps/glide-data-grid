@@ -663,29 +663,29 @@ function drawHeaderInner(
             ctx.globalAlpha = 0.7;
         }
 
-        if (c.menuIcon === undefined || c.menuIcon === GridColumnMenuIcon.Triangle) {
-            // Draw the default triangle menu icon:
+        if (
+            c.menuIcon === undefined ||
+            c.menuIcon === GridColumnMenuIcon.Triangle ||
+            c.menuIcon === GridColumnMenuIcon.TriangleUp ||
+            c.menuIcon === GridColumnMenuIcon.TriangleDown
+        ) {
+            // Draw the selected triangle menu icon:
             ctx.beginPath();
             const triangleX = menuBounds.x + menuBounds.width / 2 - 5.5;
             const triangleY = menuBounds.y + menuBounds.height / 2 - 3;
-            roundedPoly(
-                ctx,
-                [
-                    {
-                        x: triangleX,
-                        y: triangleY,
-                    },
-                    {
-                        x: triangleX + 11,
-                        y: triangleY,
-                    },
-                    {
-                        x: triangleX + 5.5,
-                        y: triangleY + 6,
-                    },
-                ],
-                1
-            );
+            const points =
+                c.menuIcon === GridColumnMenuIcon.TriangleUp
+                    ? [
+                          { x: triangleX, y: triangleY + 6 },
+                          { x: triangleX + 11, y: triangleY + 6 },
+                          { x: triangleX + 5.5, y: triangleY },
+                      ]
+                    : [
+                          { x: triangleX, y: triangleY },
+                          { x: triangleX + 11, y: triangleY },
+                          { x: triangleX + 5.5, y: triangleY + 6 },
+                      ];
+            roundedPoly(ctx, points, 1);
             ctx.fillStyle = fillStyle;
             ctx.fill();
         } else if (c.menuIcon === GridColumnMenuIcon.Dots) {

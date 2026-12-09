@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import DataEditor, {
     GridCellKind,
     GridColumnIcon,
+    GridColumnMenuIcon,
     type CellClickedEventArgs,
     type DataEditorProps,
     type GridCell,
@@ -19,6 +20,8 @@ function createColumns(): GridColumn[] {
             id: "name",
             title: "Name",
             width: 220,
+            hasMenu: true,
+            menuIcon: GridColumnMenuIcon.Triangle,
             group: ["Users", "Profile"],
             headerVerticalAlign: "center",
             headerLineGap: 2,
@@ -37,15 +40,26 @@ function createColumns(): GridColumn[] {
             id: "email",
             title: "Email",
             width: 280,
+            hasMenu: true,
+            menuIcon: GridColumnMenuIcon.TriangleUp,
             group: ["Users", "Contacts"],
         },
         {
             id: "status",
             title: "Status",
             width: 150,
+            hasMenu: true,
+            menuIcon: GridColumnMenuIcon.TriangleDown,
             group: ["Telemetry", "Flags"],
         },
-        { id: "score", title: "Score", width: 120, group: ["Telemetry", "Metrics"] },
+        {
+            id: "score",
+            title: "Score",
+            width: 120,
+            hasMenu: true,
+            menuIcon: GridColumnMenuIcon.Dots,
+            group: ["Telemetry", "Metrics"],
+        },
     ];
 }
 
@@ -294,7 +308,10 @@ export default function App() {
     return (
         <main className="page" onPointerDown={() => setContextMenu(undefined)}>
             <h1>Glide Data Grid Preview</h1>
-            <p>Local React + Vite page using source files from this repository.</p>
+            <p>
+                Local React + Vite page using source files from this repository. Header menus: Name = triangle, Email =
+                triangleUp, Status = triangleDown, Score = dots.
+            </p>
             <div className="grid-shell">
                 <DataEditor
                     width="100%"
