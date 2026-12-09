@@ -16,6 +16,7 @@ export function makeCSSStyle(theme: Theme): Record<string, string> {
         "--gdg-bg-icon-header": theme.bgIconHeader,
         "--gdg-fg-icon-header": theme.fgIconHeader,
         "--gdg-text-header": theme.textHeader,
+        "--gdg-text-header-line": theme.textHeaderLine ?? theme.textHeader,
         "--gdg-text-group-header": theme.textGroupHeader ?? theme.textHeader,
         "--gdg-bg-group-header": theme.bgGroupHeader ?? theme.bgHeader,
         "--gdg-bg-group-header-hovered": theme.bgGroupHeaderHovered ?? theme.bgHeaderHovered,
@@ -65,6 +66,7 @@ export interface Theme {
     bgIconHeader: string;
     fgIconHeader: string;
     textHeader: string;
+    textHeaderLine?: string;
     textGroupHeader?: string;
     bgGroupHeader?: string;
     bgGroupHeaderHovered?: string;
@@ -113,6 +115,7 @@ const dataEditorBaseTheme: Theme = {
     bgIconHeader: "#737383",
     fgIconHeader: "#FFFFFF",
     textHeader: "#313139",
+    textHeaderLine: "#313139",
     textGroupHeader: "#313139BB",
     textHeaderSelected: "#FFFFFF",
 
@@ -127,7 +130,7 @@ const dataEditorBaseTheme: Theme = {
     bubbleHeight: 20,
     bubblePadding: 6,
     bubbleMargin: 4,
-
+    
     bgSearchResult: "#fff9e3",
 
     borderColor: "rgba(115, 116, 131, 0.16)",

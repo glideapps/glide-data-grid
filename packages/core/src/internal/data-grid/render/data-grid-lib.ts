@@ -1,5 +1,5 @@
 /* eslint-disable unicorn/no-for-loop */
-import type { FullTheme } from "../../../common/styles.js";
+import { mergeAndRealizeTheme, type FullTheme } from "../../../common/styles.js";
 import {
     type Item,
     type GridSelection,
@@ -7,6 +7,9 @@ import {
     type InnerGridColumn,
     type Rectangle,
     type BaseGridCell,
+    type GridColumnGroup,
+    type HeaderLine,
+    type GridColumn,
 } from "../data-grid-types.js";
 import { direction } from "../../../common/utils.js";
 import React from "react";
@@ -40,6 +43,9 @@ export function useMappedColumns(
                     style: c.style,
                     themeOverride: c.themeOverride,
                     title: c.title,
+                    headerLines: c.headerLines,
+                    headerLineGap: c.headerLineGap,
+                    headerVerticalAlign: c.headerVerticalAlign,
                     trailingRowOptions: c.trailingRowOptions,
                     width: c.width,
                     growOffset: c.growOffset,
@@ -70,6 +76,33 @@ export function gridSelectionHasItem(sel: GridSelection, item: Item): boolean {
 
 export function isGroupEqual(left: string | undefined, right: string | undefined): boolean {
     return (left ?? "") === (right ?? "");
+}
+
+export function getGroupDepth(columns: readonly { group?: GridColumnGroup }[]): number {
+    let maxDepth = 0;
+    for (const c of columns) {
+        const g = c.group;
+        const depth = g === undefined ? 0 : typeof g === "string" ? 1 : g.length;
+        if (depth > maxDepth) maxDepth = depth;
+    }
+    return maxDepth;
+}
+
+export function getColumnGroupPath(
+    group: GridColumnGroup | undefined,
+    levelFromBottom: number = 0
+): readonly string[] | undefined {
+    if (group === undefined) return undefined;
+    if (typeof group === "string") return levelFromBottom === 0 ? [group] : undefined;
+    const index = group.length - 1 - levelFromBottom;
+    if (index < 0 || index >= group.length) return undefined;
+    return group.slice(0, index + 1);
+}
+
+export function getColumnGroupName(group: GridColumnGroup | undefined, levelFromBottom: number = 0): string | undefined {
+    const path = getColumnGroupPath(group, levelFromBottom);
+    if (path === undefined || path.length === 0) return undefined;
+    return path[path.length - 1];
 }
 
 export function cellIsSelected(location: Item, cell: InnerGridCell, selection: GridSelection): boolean {
@@ -267,14 +300,23 @@ export function getRowIndexForY(
     hasGroups: boolean,
     headerHeight: number,
     groupHeaderHeight: number,
+    groupHeaderDepth: number,
     rows: number,
     rowHeight: number | ((index: number) => number),
     cellYOffset: number,
     translateY: number,
     freezeTrailingRows: number
 ): number | undefined {
-    const totalHeaderHeight = headerHeight + groupHeaderHeight;
-    if (hasGroups && targetY <= groupHeaderHeight) return -2;
+    const totalGroupHeaderHeight = hasGroups ? groupHeaderHeight * groupHeaderDepth : 0;
+    const totalHeaderHeight = headerHeight + totalGroupHeaderHeight;
+    if (hasGroups && targetY <= totalGroupHeaderHeight) {
+        if (groupHeaderDepth <= 1 || groupHeaderHeight <= 0) return -2;
+        const levelFromTop = Math.max(
+            0,
+            Math.min(groupHeaderDepth - 1, Math.floor(targetY / Math.max(1, groupHeaderHeight)))
+        );
+        return -(groupHeaderDepth + 1 - levelFromTop);
+    }
     if (targetY <= totalHeaderHeight) return -1;
 
     let y = height;
@@ -354,6 +396,54 @@ export function measureTextCached(
 export function getMeasuredTextCache(s: string, font: string): TextMetrics | undefined {
     const key = makeCacheKey(s, undefined, "middle", font);
     return metricsCache[key];
+}
+
+export function getHeaderLineTheme(line: HeaderLine, theme: FullTheme): FullTheme {
+    if (
+        line.themeOverride === undefined &&
+        line.fontStyle === undefined &&
+        line.fontFamily === undefined &&
+        line.color === undefined &&
+        line.selectedColor === undefined
+    ) {
+        return theme;
+    }
+
+    const legacy = {
+        ...(line.fontStyle === undefined ? {} : { headerFontStyle: line.fontStyle }),
+        ...(line.fontFamily === undefined ? {} : { fontFamily: line.fontFamily }),
+        ...(line.color === undefined ? {} : { textHeader: line.color }),
+        ...(line.selectedColor === undefined ? {} : { textHeaderSelected: line.selectedColor }),
+    };
+    return mergeAndRealizeTheme(theme, legacy, line.themeOverride);
+}
+
+export function measureHeaderTextWidth(
+    ctx: CanvasRenderingContext2D | undefined,
+    column: Pick<GridColumn, "title" | "headerLines">,
+    theme: FullTheme
+): number {
+    const lines = column.headerLines;
+    if (lines === undefined) {
+        return ctx === undefined
+            ? (getMeasuredTextCache(column.title, theme.headerFontFull)?.width ?? 0)
+            : measureTextCached(column.title, ctx, theme.headerFontFull).width;
+    }
+
+    const previousFont = ctx?.font;
+    let width = 0;
+    for (const line of lines) {
+        const font = getHeaderLineTheme(line, theme).headerFontFull;
+        if (ctx !== undefined) ctx.font = font;
+        width = Math.max(
+            width,
+            ctx === undefined
+                ? (getMeasuredTextCache(line.text, font)?.width ?? 0)
+                : measureTextCached(line.text, ctx, font).width
+        );
+    }
+    if (ctx !== undefined && previousFont !== undefined) ctx.font = previousFont;
+    return width;
 }
 
 /** @category Drawing */
@@ -762,6 +852,7 @@ export function computeBounds(
     width: number,
     height: number,
     groupHeaderHeight: number,
+    groupHeaderDepth: number,
     totalHeaderHeight: number,
     cellXOffset: number,
     cellYOffset: number,
@@ -780,11 +871,13 @@ export function computeBounds(
         height: 0,
     };
 
-    if (col >= mappedColumns.length || row >= rows || row < -2 || col < 0) {
+    const minHeaderRow = -1 - groupHeaderDepth;
+    if (col >= mappedColumns.length || row >= rows || row < minHeaderRow || col < 0) {
         return result;
     }
 
-    const headerHeight = totalHeaderHeight - groupHeaderHeight;
+    const totalGroupHeaderHeight = groupHeaderHeight * groupHeaderDepth;
+    const headerHeight = totalHeaderHeight - totalGroupHeaderHeight;
 
     if (col >= freezeColumns) {
         const dir = cellXOffset > col ? -1 : 1;
@@ -801,18 +894,22 @@ export function computeBounds(
     result.width = mappedColumns[col].width + 1;
 
     if (row === -1) {
-        result.y = groupHeaderHeight;
+        result.y = totalGroupHeaderHeight;
         result.height = headerHeight;
-    } else if (row === -2) {
-        result.y = 0;
+    } else if (row <= -2) {
+        const levelFromBottom = -2 - row;
+        if (levelFromBottom < 0 || levelFromBottom >= groupHeaderDepth) {
+            return result;
+        }
+        result.y = totalGroupHeaderHeight - groupHeaderHeight * (levelFromBottom + 1);
         result.height = groupHeaderHeight;
 
         let start = col;
-        const group = mappedColumns[col].group;
+        const group = getColumnGroupName(mappedColumns[col].group, levelFromBottom);
         const sticky = mappedColumns[col].sticky;
         while (
             start > 0 &&
-            isGroupEqual(mappedColumns[start - 1].group, group) &&
+            isGroupEqual(getColumnGroupName(mappedColumns[start - 1].group, levelFromBottom), group) &&
             mappedColumns[start - 1].sticky === sticky
         ) {
             const c = mappedColumns[start - 1];
@@ -824,7 +921,7 @@ export function computeBounds(
         let end = col;
         while (
             end + 1 < mappedColumns.length &&
-            isGroupEqual(mappedColumns[end + 1].group, group) &&
+            isGroupEqual(getColumnGroupName(mappedColumns[end + 1].group, levelFromBottom), group) &&
             mappedColumns[end + 1].sticky === sticky
         ) {
             const c = mappedColumns[end + 1];
