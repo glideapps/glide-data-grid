@@ -135,6 +135,25 @@ describe("data-grid", () => {
         cleanup();
     });
 
+    test("Updates the accessibility grid after measuring in StrictMode", async () => {
+        const { rerender } = render(
+            <React.StrictMode>
+                <DataGrid {...basicProps} width={0} />
+            </React.StrictMode>
+        );
+        expect(screen.queryByTestId("glide-cell-0-0")).toBeNull();
+
+        rerender(
+            <React.StrictMode>
+                <DataGrid {...basicProps} />
+            </React.StrictMode>
+        );
+        const cell = await screen.findByTestId("glide-cell-0-0");
+
+        expect(cell.getAttribute("role")).toBe("gridcell");
+        expect(cell.textContent).toBe("0,0");
+    });
+
     test("Emits mouse down", () => {
         const spy = vi.fn();
         render(<DataGrid {...basicProps} onMouseDown={spy} />);
