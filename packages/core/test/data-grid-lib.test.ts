@@ -8,6 +8,7 @@ import {
 } from "../src/internal/data-grid/render/data-grid-lib.js";
 import { GridCellKind, type Rectangle } from "../src/internal/data-grid/data-grid-types.js";
 import { vi, type Mocked, expect, describe, test, it, beforeEach } from "vitest";
+import { drawExtraRowThemes } from "../src/internal/data-grid/render/data-grid-render.lines.js";
 import { drawImage } from "../src/cells/image-cell.js";
 import type { ImageWindowLoader } from "../src/internal/data-grid/image-window-loader-interface.js";
 
@@ -36,6 +37,40 @@ function makeCol(title: string, sourceIndex: number, sticky: boolean, width: num
         rowMarkerChecked: undefined,
     };
 }
+
+describe("drawExtraRowThemes", () => {
+    it("repaints the blank area when only the right edge of a themed column is exposed", () => {
+        const ctx = document.createElement("canvas").getContext("2d")!;
+        const rect = vi.spyOn(ctx, "rect");
+        const themeOverride = { bgCell: "#ff0000" };
+        const columns = [
+            { ...makeCol("A", 0, false, 100), themeOverride },
+            { ...makeCol("B", 1, false, 100), themeOverride },
+        ];
+
+        drawExtraRowThemes(
+            ctx,
+            columns,
+            0,
+            -10,
+            0,
+            180,
+            120,
+            [{ x: 160, y: 0, width: 20, height: 120 }],
+            30,
+            () => 20,
+            undefined,
+            () => true,
+            0,
+            1,
+            mergeAndRealizeTheme(getDataEditorTheme())
+        );
+
+        expect(rect).toHaveBeenCalledTimes(1);
+        expect(rect).toHaveBeenCalledWith(90, 50, 100, 70);
+        expect(ctx.fillStyle).toBe(themeOverride.bgCell);
+    });
+});
 
 describe("remapForDnDState", () => {
     const sampleColumns: MappedGridColumn[] = [
