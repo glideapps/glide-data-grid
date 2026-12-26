@@ -233,8 +233,8 @@ export function drawExtraRowThemes(
             if (
                 colThemeBgCell !== undefined &&
                 colThemeBgCell !== bgCell &&
-                tx >= minX &&
-                tx <= maxX &&
+                tx + c.width > minX &&
+                tx < maxX &&
                 verticalBorder(index + 1)
             ) {
                 toDraw.push({
