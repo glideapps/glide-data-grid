@@ -1,11 +1,17 @@
 /* eslint-disable sonarjs/no-duplicate-string */
 /* eslint-disable unicorn/no-for-loop */
-import { type GridSelection, type InnerGridCell, type Item, type FillHandle, DEFAULT_FILL_HANDLE } from "../data-grid-types.js";
+import {
+    type GridSelection,
+    type InnerGridCell,
+    type Item,
+    type FillHandle,
+    DEFAULT_FILL_HANDLE,
+} from "../data-grid-types.js";
 import { getStickyWidth, type MappedGridColumn, computeBounds, getFreezeTrailingHeight } from "./data-grid-lib.js";
 import { type FullTheme } from "../../../common/styles.js";
 import { blend, withAlpha } from "../color-parser.js";
 import { hugRectToTarget, intersectRect, rectContains, splitRectIntoRegions } from "../../../common/math.js";
-import { getSpanBounds, walkColumns, walkRowsInCol } from "./data-grid-render.walk.js";
+import { getRowSpanBounds, getSpanBounds, walkColumns, walkRowsInCol } from "./data-grid-render.walk.js";
 import { type Highlight } from "./data-grid-render.cells.js";
 
 export function drawHighlightRings(
@@ -200,7 +206,7 @@ export function drawFillHandle(
 
     const range = selectedCell.current.range;
     const currentItem = selectedCell.current.cell;
-    const fillHandleTarget = [range.x + range.width - 1, range.y + range.height - 1];
+    const fillHandleTarget: Item = [range.x + range.width - 1, range.y + range.height - 1];
 
     // if the currentItem row greater than rows and the fill handle row is greater than rows, we dont need to draw
     if (currentItem[1] >= rows && fillHandleTarget[1] >= rows) return undefined;
@@ -255,6 +261,15 @@ export function drawFillHandle(
 
                     let cellX = drawX;
                     let cellWidth = col.width;
+                    let cellBottom = drawY + rh;
+                    const doHandle = row === fillHandleRow && isFillHandleCol && drawFill;
+                    if (doHandle && row < rows) {
+                        const { rowSpan } = getCellContent(fillHandleTarget);
+                        if (rowSpan !== undefined) {
+                            const area = getRowSpanBounds(rowSpan, drawX, drawY, col.width, row, getRowHeight);
+                            if (area !== undefined) cellBottom = area.y + area.height;
+                        }
+                    }
 
                     if (cell.span !== undefined) {
                         const areas = getSpanBounds(cell.span, drawX, drawY, col.width, rh, col, allColumns);
@@ -266,8 +281,6 @@ export function drawFillHandle(
                         }
                     }
 
-                    const doHandle = row === fillHandleRow && isFillHandleCol && drawFill;
-
                     if (doHandle) {
                         drawHandleCb = () => {
                             if (clipX > cellX && !col.sticky) {
@@ -278,12 +291,12 @@ export function drawFillHandle(
                             // Draw a larger, outlined fill handle similar to Excel / Google Sheets.
                             const size = fill.size;
                             const half = size / 2;
-                            
+
                             // Place the handle so its center sits on the bottom-right corner of the cell,
                             // plus any configured offsets (fill.offsetX, fill.offsetY).
                             // Offset by half pixel to align with grid lines.
                             const hx = cellX + cellWidth + fill.offsetX - half + 0.5;
-                            const hy = drawY + rh + fill.offsetY - half + 0.5;
+                            const hy = cellBottom + fill.offsetY - half + 0.5;
 
                             ctx.beginPath();
                             if (fill.shape === "circle") {
@@ -302,13 +315,7 @@ export function drawFillHandle(
                                 ctx.strokeStyle = theme.bgCell;
                                 if (fill.shape === "circle") {
                                     ctx.beginPath();
-                                    ctx.arc(
-                                        hx + half,
-                                        hy + half,
-                                        half + fill.outline / 2,
-                                        0,
-                                        Math.PI * 2
-                                    );
+                                    ctx.arc(hx + half, hy + half, half + fill.outline / 2, 0, Math.PI * 2);
                                     ctx.stroke();
                                 } else {
                                     ctx.strokeRect(

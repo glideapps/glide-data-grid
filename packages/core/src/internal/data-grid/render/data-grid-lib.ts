@@ -75,13 +75,10 @@ export function isGroupEqual(left: string | undefined, right: string | undefined
 export function cellIsSelected(location: Item, cell: InnerGridCell, selection: GridSelection): boolean {
     if (selection.current === undefined) return false;
 
-    if (location[1] !== selection.current.cell[1]) return false;
-
-    if (cell.span === undefined) {
-        return selection.current.cell[0] === location[0];
-    }
-
-    return selection.current.cell[0] >= cell.span[0] && selection.current.cell[0] <= cell.span[1];
+    const [col, row] = selection.current.cell;
+    const inRow = cell.rowSpan === undefined ? row === location[1] : row >= cell.rowSpan[0] && row <= cell.rowSpan[1];
+    const inCol = cell.span === undefined ? col === location[0] : col >= cell.span[0] && col <= cell.span[1];
+    return inRow && inCol;
 }
 
 export function itemIsInRect(location: Item, rect: Rectangle): boolean {

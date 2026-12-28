@@ -17,65 +17,47 @@ export function expandSelection(
         if (newVal?.current === undefined) break;
         const r: Rectangle = newVal.current?.range;
         const cells: (readonly GridCell[])[] = [];
-        if (r.width > 2) {
-            const leftCells = getCellsForSelection(
-                {
-                    x: r.x,
-                    y: r.y,
-                    width: 1,
-                    height: r.height,
-                },
-                abortController.signal
-            );
-
-            if (typeof leftCells === "function") {
-                return origVal;
-            }
-
-            cells.push(...leftCells);
-
-            const rightCells = getCellsForSelection(
-                {
-                    x: r.x + r.width - 1,
-                    y: r.y,
-                    width: 1,
-                    height: r.height,
-                },
-                abortController.signal
-            );
-
-            if (typeof rightCells === "function") {
-                return origVal;
-            }
-
-            cells.push(...rightCells);
+        // Only spans crossing the perimeter can extend the range.
+        const edges: Rectangle[] = [];
+        if (r.width <= 2 || r.height <= 2) {
+            edges.push(r);
         } else {
-            const rCells = getCellsForSelection(
-                {
-                    x: r.x,
-                    y: r.y,
-                    width: r.width,
-                    height: r.height,
-                },
-                abortController.signal
+            edges.push(
+                { ...r, height: 1 },
+                { ...r, y: r.y + r.height - 1, height: 1 },
+                { x: r.x, y: r.y + 1, width: 1, height: r.height - 2 },
+                { x: r.x + r.width - 1, y: r.y + 1, width: 1, height: r.height - 2 }
             );
-            if (typeof rCells === "function") {
-                return origVal;
-            }
-            cells.push(...rCells);
+        }
+        for (const edge of edges) {
+            const edgeCells = getCellsForSelection(edge, abortController.signal);
+            if (typeof edgeCells === "function") return origVal;
+            cells.push(...edgeCells);
         }
 
         let left = r.x - rowMarkerOffset;
         let right = r.x + r.width - 1 - rowMarkerOffset;
+        let top = r.y;
+        let bottom = r.y + r.height - 1;
         for (const row of cells) {
             for (const cell of row) {
-                if (cell.span === undefined) continue;
-                left = Math.min(cell.span[0], left);
-                right = Math.max(cell.span[1], right);
+                if (cell.span !== undefined) {
+                    left = Math.min(cell.span[0], left);
+                    right = Math.max(cell.span[1], right);
+                }
+                if (cell?.rowSpan !== undefined) {
+                    top = Math.min(cell.rowSpan[0], top);
+                    bottom = Math.max(cell.rowSpan[1], bottom);
+                }
             }
         }
 
-        if (left === r.x - rowMarkerOffset && right === r.x + r.width - 1 - rowMarkerOffset) {
+        if (
+            left === r.x - rowMarkerOffset &&
+            right === r.x + r.width - 1 - rowMarkerOffset &&
+            top === r.y &&
+            bottom === r.y + r.height - 1
+        ) {
             isFilled = true;
         } else {
             newVal = {
@@ -83,9 +65,9 @@ export function expandSelection(
                     cell: newVal.current.cell ?? [0, 0],
                     range: {
                         x: left + rowMarkerOffset,
-                        y: r.y,
+                        y: top,
                         width: right - left + 1,
-                        height: r.height,
+                        height: bottom - top + 1,
                     },
                     rangeStack: newVal.current.rangeStack,
                 },
