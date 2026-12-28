@@ -1280,13 +1280,18 @@ const DataEditorImpl: React.ForwardRefRenderFunction<DataEditorRef, DataEditorPr
         }
 
         if (highlightFocusCol !== undefined && highlightFocusRow !== undefined) {
+            const col = highlightFocusCol - rowMarkerOffset;
+            const rowSpan =
+                col >= 0 && highlightFocusCol < mangledCols.length && highlightFocusRow >= 0 && highlightFocusRow < rows
+                    ? getCellContent([col, highlightFocusRow]).rowSpan
+                    : undefined;
             regions.push({
                 color: mergedTheme.accentColor,
                 range: {
                     x: highlightFocusCol,
-                    y: highlightFocusRow,
+                    y: rowSpan?.[0] ?? highlightFocusRow,
                     width: 1,
-                    height: 1,
+                    height: rowSpan === undefined ? 1 : rowSpan[1] - rowSpan[0] + 1,
                 },
                 style: "solid-outline",
             });
@@ -1298,6 +1303,8 @@ const DataEditorImpl: React.ForwardRefRenderFunction<DataEditorRef, DataEditorPr
         highlightRange,
         highlightFocusCol,
         highlightFocusRow,
+        getCellContent,
+        rows,
         highlightRegionsIn,
         mangledCols.length,
         mergedTheme.accentColor,

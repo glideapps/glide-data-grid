@@ -248,7 +248,7 @@ export function drawCells(
                                 prepResult = undefined;
                                 ctx.save();
                                 ctx.beginPath();
-                                ctx.rect(area.x, area.y, area.width, area.height);
+                                ctx.rect(colDrawX, area.y, Math.max(0, colWidth), area.height);
                                 if (result === undefined) {
                                     result = [];
                                 }

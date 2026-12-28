@@ -1,5 +1,6 @@
 /* eslint-disable sonarjs/no-duplicate-string */
-import { CompactSelection, type GridSelection } from "../src/index.js";
+import { cellIsSelected } from "../src/internal/data-grid/render/data-grid-lib.js";
+import { GridCellKind, CompactSelection, type GridSelection } from "../src/index.js";
 import { expandSelection, unquote } from "../src/data-editor/data-editor-fns.js"; // Adjust the import path to your setup
 import { vi, expect, describe, it, afterEach } from "vitest";
 
@@ -96,6 +97,30 @@ describe("unquote", () => {
 describe("expandSelection", () => {
     const getCellsForSelection = vi.fn();
     const abortController = new AbortController();
+
+    it("expands an interior column and highlights the span from a lower row", () => {
+        const selection: GridSelection = {
+            current: { cell: [1, 3], range: { x: 0, y: 3, width: 3, height: 1 }, rangeStack: [] },
+            columns: CompactSelection.empty(),
+            rows: CompactSelection.empty(),
+        };
+        const cell = { kind: GridCellKind.Text, data: "", displayData: "", allowOverlay: false } as const;
+        const merged = { ...cell, rowSpan: [2, 4] } as const;
+        const result = expandSelection(
+            selection,
+            ({ x, y, width, height }) =>
+                Array.from({ length: height }, (_, i) =>
+                    Array.from({ length: width }, (_, j) => x + j === 1 && y + i >= 2 && y + i <= 4 ? merged : cell)
+                ),
+            0,
+            "default",
+            abortController
+        );
+        expect(result.current?.range).toEqual({ x: 0, y: 2, width: 3, height: 3 });
+        expect(cellIsSelected([1, 2], merged, result)).toBe(true);
+        expect(cellIsSelected([0, 2], merged, result)).toBe(false);
+        expect(cellIsSelected([0, 2], { ...merged, span: [0, 1] }, result)).toBe(true);
+    });
 
     afterEach(() => {
         vi.clearAllMocks();

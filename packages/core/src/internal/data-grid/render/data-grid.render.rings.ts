@@ -206,7 +206,7 @@ export function drawFillHandle(
 
     const range = selectedCell.current.range;
     const currentItem = selectedCell.current.cell;
-    const fillHandleTarget = [range.x + range.width - 1, range.y + range.height - 1];
+    const fillHandleTarget: Item = [range.x + range.width - 1, range.y + range.height - 1];
 
     // if the currentItem row greater than rows and the fill handle row is greater than rows, we dont need to draw
     if (currentItem[1] >= rows && fillHandleTarget[1] >= rows) return undefined;
@@ -260,16 +260,14 @@ export function drawFillHandle(
                     if (row !== targetRow && row !== fillHandleRow) return;
 
                     let cellX = drawX;
-                    let cellY = drawY;
                     let cellWidth = col.width;
-                    let cellHeight = getRowHeight(row);
-
-                    if (cell.rowSpan !== undefined) {
-                        const area = getRowSpanBounds(cell.rowSpan, drawX, drawY, col.width, row, getRowHeight);
-
-                        if (area !== undefined) {
-                            cellHeight = area.height;
-                            cellY = area.y;
+                    let cellBottom = drawY + rh;
+                    const doHandle = row === fillHandleRow && isFillHandleCol && drawFill;
+                    if (doHandle && row < rows) {
+                        const { rowSpan } = getCellContent(fillHandleTarget);
+                        if (rowSpan !== undefined) {
+                            const area = getRowSpanBounds(rowSpan, drawX, drawY, col.width, row, getRowHeight);
+                            if (area !== undefined) cellBottom = area.y + area.height;
                         }
                     }
 
@@ -282,8 +280,6 @@ export function drawFillHandle(
                             cellWidth = area.width;
                         }
                     }
-
-                    const doHandle = row === fillHandleRow && isFillHandleCol && drawFill;
 
                     if (doHandle) {
                         drawHandleCb = () => {
@@ -300,10 +296,9 @@ export function drawFillHandle(
                             // plus any configured offsets (fill.offsetX, fill.offsetY).
                             // Offset by half pixel to align with grid lines.
                             const hx = cellX + cellWidth + fill.offsetX - half + 0.5;
-                            const hy = drawY + rh + fill.offsetY - half + 0.5;
+                            const hy = cellBottom + fill.offsetY - half + 0.5;
 
                             ctx.beginPath();
-                            // ctx.rect(cellX + cellWidth - 4, cellY + cellHeight - 4, 4, 4);
                             if (fill.shape === "circle") {
                                 ctx.arc(hx + half, hy + half, half, 0, Math.PI * 2);
                             } else {
