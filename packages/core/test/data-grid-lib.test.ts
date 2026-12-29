@@ -37,6 +37,20 @@ function makeCol(title: string, sourceIndex: number, sticky: boolean, width: num
     };
 }
 
+describe("mergeAndRealizeTheme", () => {
+    it("keeps earlier colors when an override is undefined", () => {
+        const theme = mergeAndRealizeTheme(
+            getDataEditorTheme(),
+            { bgCell: "#123456", bgHeader: "#654321" },
+            { bgCell: undefined, bgHeader: undefined, cellHorizontalPadding: 0 }
+        );
+
+        expect(theme.bgCell).toBe("#123456");
+        expect(theme.bgHeader).toBe("#654321");
+        expect(theme.cellHorizontalPadding).toBe(0);
+    });
+});
+
 describe("remapForDnDState", () => {
     const sampleColumns: MappedGridColumn[] = [
         makeCol("Column 1", 0, true, 50),
