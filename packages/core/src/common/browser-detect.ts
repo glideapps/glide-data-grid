@@ -14,12 +14,17 @@ function lazy<T>(fn: () => T) {
     return new Lazy(fn);
 }
 
-// next.js apps don't have window available at import time, so this will fail if its not lazy.
-export const browserIsFirefox = lazy(() => window.navigator.userAgent.includes("Firefox"));
+// Server rendering can read these flags before a browser window exists.
+export const browserIsFirefox = lazy(
+    () => typeof window !== "undefined" && window.navigator.userAgent.includes("Firefox")
+);
 export const browserIsSafari = lazy(
     () =>
+        typeof window !== "undefined" &&
         window.navigator.userAgent.includes("Mac OS") &&
         window.navigator.userAgent.includes("Safari") &&
         !window.navigator.userAgent.includes("Chrome")
 );
-export const browserIsOSX = lazy(() => window.navigator.platform.toLowerCase().startsWith("mac"));
+export const browserIsOSX = lazy(
+    () => typeof window !== "undefined" && window.navigator.platform.toLowerCase().startsWith("mac")
+);
