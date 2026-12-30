@@ -381,7 +381,7 @@ export function computeHeaderLayout(
     const textBounds = {
         x: drawX,
         y: y,
-        width: width - drawX,
+        width: Math.max(0, x + width - drawX - xPad),
         height: height,
     };
 
