@@ -7,6 +7,7 @@ import {
     drawLastUpdateUnderlay,
 } from "../src/internal/data-grid/render/data-grid-lib.js";
 import { GridCellKind, type Rectangle } from "../src/internal/data-grid/data-grid-types.js";
+import { computeHeaderLayout } from "../src/internal/data-grid/render/data-grid-render.header.js";
 import { vi, type Mocked, expect, describe, test, it, beforeEach } from "vitest";
 import { drawImage } from "../src/cells/image-cell.js";
 import type { ImageWindowLoader } from "../src/internal/data-grid/image-window-loader-interface.js";
@@ -36,6 +37,25 @@ function makeCol(title: string, sourceIndex: number, sticky: boolean, width: num
         rowMarkerChecked: undefined,
     };
 }
+
+describe("computeHeaderLayout", () => {
+    const theme = mergeAndRealizeTheme(getDataEditorTheme(), { cellHorizontalPadding: 8, headerIconSize: 20 });
+    const column = makeCol("Title", 1, false, 120);
+
+    it.each([false, true])("keeps the text width independent of the column position (RTL: %s)", rtl => {
+        for (const x of [-50, 0, 300]) {
+            const { textBounds } = computeHeaderLayout(undefined, column, x, 0, 120, 32, theme, rtl);
+            expect(textBounds).toEqual({ x: x + 8, y: 0, width: 104, height: 32 });
+        }
+    });
+
+    it("reserves icon space and never reports a negative text width", () => {
+        const withIcon = { ...column, icon: "headerString" };
+        const layout = (width: number) => computeHeaderLayout(undefined, withIcon, 300, 0, width, 32, theme, false);
+        expect(layout(120).textBounds?.width).toBe(78);
+        expect(layout(30).textBounds?.width).toBe(0);
+    });
+});
 
 describe("remapForDnDState", () => {
     const sampleColumns: MappedGridColumn[] = [
